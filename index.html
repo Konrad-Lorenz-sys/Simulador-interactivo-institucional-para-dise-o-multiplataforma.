@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reto UI: una app, dos ecosistemas</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root{
+      --konrad-red:#E80A6A;
+      --konrad-red-dark:#B00053;
+      --konrad-purple:#56166D;
+      --konrad-purple-2:#6A1B7B;
+      --konrad-lime:#D7FF00;
+      --navy:#22112F;
+      --navy-2:#3A134D;
+      --text:#344054;
+      --muted:#667085;
+      --line:#EAECF0;
+      --soft:#F2F4F7;
+      --white:#FFFFFF;
+      --black-soft:#111827;
+      --green:#12B76A;
+      --orange:#F79009;
+      --blue:#2563EB;
+      --purple:#7C3AED;
+      --cyan:#06B6D4;
+      --shadow: 0 18px 45px rgba(16,24,40,.12);
+      --radius: 24px;
+    }
+
+    *{ box-sizing:border-box; }
+    html{ scroll-behavior:smooth; }
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(86,22,109,.18), transparent 34%),
+        radial-gradient(circle at 86% 18%, rgba(232,10,106,.12), transparent 32%),
+        linear-gradient(180deg, #FFFFFF 0%, #F7F3FA 100%);
+      color:var(--text);
+    }
+
+    #konrad-rail{
+      position:fixed;
+      left:0;
+      top:0;
+      width:10px;
+      height:100vh;
+      background:linear-gradient(180deg, var(--konrad-purple), var(--konrad-red) 58%, var(--konrad-lime));
+      z-index:50;
+      box-shadow: 8px 0 26px rgba(86,22,109,.18);
+    }
+
+    .container{
+      width:min(1180px, calc(100% - 36px));
+      margin:0 auto;
+      padding:28px 0 56px 10px;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      gap:18px;
+      background:rgba(255,255,255,.96);
+      backdrop-filter: blur(12px);
+      border:1px solid rgba(86,22,109,.14);
+      border-top:7px solid var(--konrad-purple);
+      border-radius:28px;
+      padding:18px 22px;
+      box-shadow:var(--shadow);
+      position:relative;
+      top:auto;
+      z-index:2;
+    }
+
+    .brand-lockup{display:flex;align-items:center;gap:14px;flex:none;min-width:190px;}
+    .brand-lockup img{ width:210px; max-width:42vw; height:auto; display:block; }
+    .brand-fallback{display:none;align-items:center;gap:12px;}
+    .k-mark{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-weight:950;font-size:2rem;color:#fff;background:linear-gradient(135deg,var(--konrad-purple),var(--konrad-red));box-shadow:0 10px 26px rgba(86,22,109,.18);position:relative;}
+    .k-mark::after{content:"";position:absolute;right:5px;bottom:5px;width:14px;height:14px;border-radius:50%;background:var(--konrad-lime);}
+    .brand-text{line-height:.95;font-weight:950;color:#4A4A4A;font-size:1.35rem;letter-spacing:-.04em;}
+    .brand-text small{display:block;margin-top:5px;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:#6B7280;font-weight:800;}
+    header h1{ margin:0; font-size:clamp(1.3rem, 2.1vw, 2.15rem); color:var(--navy); line-height:1.08; }
+    header p{ margin:7px 0 10px; color:var(--muted); font-size:.98rem; }
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      color:#fff;
+      background:linear-gradient(135deg, var(--konrad-purple), var(--konrad-red));
+      border-radius:999px;
+      padding:7px 12px;
+      font-size:.82rem;
+      font-weight:800;
+      letter-spacing:.02em;
+    }
+
+
+    .course-meta{
+      display:grid;
+      grid-template-columns:repeat(2, minmax(180px, 1fr));
+      gap:8px;
+      margin-top:12px;
+      max-width:760px;
+    }
+    .meta-pill{
+      border:1px solid rgba(86,22,109,.14);
+      background:#FAF7FC;
+      color:#3A134D;
+      border-radius:14px;
+      padding:8px 10px;
+      font-size:.82rem;
+      line-height:1.25;
+      font-weight:750;
+    }
+    .meta-pill strong{color:var(--konrad-red);font-weight:950;}
+    .hero-meta{
+      display:grid;
+      grid-template-columns:repeat(2, minmax(0,1fr));
+      gap:10px;
+      margin:18px 0 10px;
+      max-width:720px;
+    }
+    .hero-meta .meta-pill{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.18);color:#fff;}
+    .hero-meta .meta-pill strong{color:var(--konrad-lime);}
+
+    .screen{
+      margin-top:24px;
+      display:none;
+      animation:fadeUp .45s ease both;
+    }
+    .screen.active{ display:block; }
+    @keyframes fadeUp{
+      from{ opacity:0; transform:translateY(14px); }
+      to{ opacity:1; transform:translateY(0); }
+    }
+
+    .hero{
+      overflow:hidden;
+      border-radius:34px;
+      padding:clamp(24px, 4vw, 54px);
+      min-height:520px;
+      position:relative;
+      background:
+        radial-gradient(circle at 78% 18%, rgba(232,10,106,.35), transparent 36%),
+        linear-gradient(135deg, var(--konrad-purple) 0%, #401052 52%, #1F102A 100%);
+      box-shadow:var(--shadow);
+      color:#fff;
+      border:1px solid rgba(255,255,255,.10);
+    }
+
+    .hero::before{
+      content:"";
+      position:absolute;
+      inset:auto -80px -120px auto;
+      width:420px;
+      height:420px;
+      border-radius:50%;
+      background:radial-gradient(circle, rgba(215,255,0,.20), transparent 70%);
+      filter:blur(5px);
+    }
+    .hero-grid{
+      display:grid;
+      grid-template-columns:1.05fr .95fr;
+      gap:34px;
+      align-items:center;
+      position:relative;
+      z-index:2;
+    }
+    .eyebrow{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:9px 13px;
+      border:1px solid rgba(255,255,255,.18);
+      background:rgba(255,255,255,.08);
+      color:#fff;
+      border-radius:999px;
+      font-weight:800;
+      margin-bottom:18px;
+    }
+    .hero h2{ margin:0; font-size:clamp(2.1rem, 5vw, 4.3rem); line-height:.98; letter-spacing:-.05em; }
+    .hero h2 span{ color:#fff; }
+    .hero p{ color:rgba(255,255,255,.82); font-size:1.08rem; line-height:1.65; max-width:670px; }
+    .key-box{
+      margin:20px 0;
+      border-left:5px solid var(--konrad-lime);
+      background:rgba(255,255,255,.08);
+      padding:16px 18px;
+      border-radius:18px;
+      color:#fff;
+      font-weight:700;
+      line-height:1.55;
+    }
+    .actions{ display:flex; gap:12px; flex-wrap:wrap; margin-top:24px; }
+    button, .btn{
+      border:0;
+      cursor:pointer;
+      font-family:inherit;
+      border-radius:16px;
+      padding:13px 18px;
+      font-weight:850;
+      font-size:.98rem;
+      transition:.22s ease;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      text-decoration:none;
+    }
+    .primary{
+      background:linear-gradient(135deg, var(--konrad-red), #F20B76);
+      color:#fff;
+      box-shadow:0 12px 28px rgba(227,6,19,.25);
+    }
+    .primary:hover{ transform:translateY(-2px); box-shadow:0 16px 34px rgba(227,6,19,.32); }
+    .secondary{ background:#fff; color:var(--navy); border:1px solid var(--line); }
+    .secondary:hover{ transform:translateY(-2px); box-shadow:0 14px 26px rgba(16,24,40,.09); }
+    .ghost{ background:rgba(255,255,255,.10); color:#fff; border:1px solid rgba(255,255,255,.18); }
+    .danger-text{ color:var(--konrad-red); font-weight:800; margin-top:10px; display:none; }
+
+    .ecosystem-card{
+      background:#fff;
+      color:var(--navy);
+      border-radius:30px;
+      padding:20px;
+      box-shadow:0 24px 60px rgba(0,0,0,.20);
+      border:1px solid rgba(255,255,255,.24);
+    }
+    .ecosystem-card h3{ margin:0 0 14px; font-size:1.25rem; }
+    .mini-comparison{ display:grid; gap:13px; }
+    .mini-card{
+      border-radius:22px;
+      padding:18px;
+      border:1px solid var(--line);
+      background:linear-gradient(180deg, #fff, #F8FAFC);
+      transition:.22s ease;
+    }
+    .mini-card:hover{ transform:translateX(4px); border-color:rgba(227,6,19,.35); }
+    .mini-card strong{ color:var(--navy); display:block; margin-bottom:6px; }
+    .mini-card p{ color:var(--muted); margin:0; line-height:1.45; font-size:.95rem; }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:36px;
+      height:36px;
+      border-radius:14px;
+      color:#fff;
+      margin-right:8px;
+      font-weight:900;
+    }
+    .b-material{ background:linear-gradient(135deg, var(--purple), var(--cyan)); }
+    .b-ios{ background:linear-gradient(135deg, var(--navy), #64748B); }
+
+    .panel{
+      background:rgba(255,255,255,.94);
+      border:1px solid rgba(234,236,240,.95);
+      box-shadow:var(--shadow);
+      border-radius:30px;
+      padding:clamp(20px, 4vw, 42px);
+    }
+    .panel h2{ margin:0 0 10px; color:var(--navy); font-size:clamp(1.8rem,3vw,2.7rem); letter-spacing:-.035em; }
+    .lead{ margin:0 0 22px; color:var(--muted); line-height:1.65; max-width:850px; }
+    .form-card{ max-width:720px; margin:0 auto; }
+    label{ display:block; font-weight:850; color:var(--navy); margin-bottom:8px; }
+    input[type="text"]{
+      width:100%;
+      border:1px solid #D0D5DD;
+      background:#fff;
+      border-radius:16px;
+      padding:15px 16px;
+      font-size:1rem;
+      color:var(--navy);
+      outline:none;
+      transition:.2s ease;
+    }
+    input[type="text"]:focus{ border-color:var(--konrad-red); box-shadow:0 0 0 4px rgba(227,6,19,.10); }
+
+    .student-strip{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin:24px 0;
+      padding:14px 16px;
+      background:#fff;
+      border:1px solid var(--line);
+      border-radius:22px;
+      box-shadow:0 10px 24px rgba(16,24,40,.06);
+      flex-wrap:wrap;
+    }
+    .student-strip strong{ color:var(--navy); }
+    .progress-wrap{ display:flex; align-items:center; gap:12px; min-width:min(520px, 100%); flex:1; }
+    .progress-text{ white-space:nowrap; color:var(--muted); font-weight:800; font-size:.92rem; }
+    .progress-bar{
+      height:11px;
+      background:#EAECF0;
+      border-radius:999px;
+      flex:1;
+      overflow:hidden;
+    }
+    .progress-fill{ height:100%; width:0%; background:linear-gradient(90deg, var(--konrad-red), #ff6870); transition:.28s ease; }
+
+    .sim-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:22px;
+      margin:22px 0;
+    }
+    .mock-section{
+      background:#fff;
+      border:1px solid var(--line);
+      border-radius:30px;
+      padding:20px;
+      box-shadow:0 12px 30px rgba(16,24,40,.08);
+    }
+    .mock-title{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:14px;
+      color:var(--navy);
+      font-weight:900;
+    }
+    .platform-label{
+      font-size:.78rem;
+      padding:7px 10px;
+      border-radius:999px;
+      background:var(--soft);
+      color:var(--muted);
+      font-weight:900;
+      white-space:nowrap;
+    }
+    .phone{
+      width:min(330px, 100%);
+      min-height:570px;
+      margin:0 auto;
+      border-radius:36px;
+      border:9px solid #111827;
+      background:#fff;
+      overflow:hidden;
+      box-shadow:0 24px 50px rgba(0,0,0,.18);
+      position:relative;
+      transition:.25s ease;
+    }
+    .phone.highlight{ box-shadow:0 0 0 6px rgba(18,183,106,.16), 0 24px 50px rgba(0,0,0,.18); transform:scale(1.01); }
+    .android .appbar{
+      background:linear-gradient(135deg, #3B82F6, #7C3AED);
+      color:#fff;
+      padding:18px 18px 16px;
+    }
+    .ios .appbar{
+      background:#fff;
+      border-bottom:1px solid #EEF2F7;
+      color:#111827;
+      padding:18px 18px 14px;
+    }
+    .status{ display:flex; justify-content:space-between; font-size:.75rem; opacity:.85; margin-bottom:12px; font-weight:800; }
+    .appbar h4{ margin:0; font-size:1.35rem; letter-spacing:-.02em; }
+    .appbar small{ opacity:.78; display:block; margin-top:3px; }
+    .phone-body{ padding:16px; }
+    .search-chip{
+      border-radius:16px;
+      padding:12px 13px;
+      background:#F2F4F7;
+      color:#667085;
+      font-weight:700;
+      font-size:.88rem;
+      margin-bottom:14px;
+    }
+    .service-card{
+      background:#fff;
+      border:1px solid #EAECF0;
+      border-radius:20px;
+      padding:14px;
+      margin-bottom:12px;
+      display:flex;
+      gap:12px;
+      align-items:center;
+      transition:.25s ease;
+    }
+    .android .service-card{ box-shadow:0 8px 18px rgba(16,24,40,.10); }
+    .ios .service-card{ box-shadow:none; background:#F9FAFB; border-color:#F2F4F7; }
+    .icon-box{
+      width:46px;
+      height:46px;
+      border-radius:16px;
+      background:linear-gradient(135deg, #EEF4FF, #F4EBFF);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:1.3rem;
+      flex:none;
+    }
+    .service-card h5{ margin:0 0 4px; color:#101828; font-size:.98rem; }
+    .service-card p{ margin:0; color:#667085; font-size:.82rem; line-height:1.3; }
+    .reserve-btn{
+      width:100%;
+      margin-top:8px;
+      border-radius:18px;
+      padding:13px;
+      font-weight:900;
+      color:#fff;
+      background:linear-gradient(135deg, var(--konrad-red), #ff4a55);
+      box-shadow:0 12px 22px rgba(227,6,19,.22);
+    }
+    .ios .reserve-btn{ border-radius:14px; background:#111827; box-shadow:none; }
+    .bottom-nav{
+      position:absolute;
+      left:0; right:0; bottom:0;
+      background:#fff;
+      border-top:1px solid #EAECF0;
+      display:grid;
+      grid-template-columns:repeat(3, 1fr);
+      padding:10px 6px 14px;
+      transition:.22s ease;
+    }
+    .nav-item{
+      text-align:center;
+      font-size:.72rem;
+      color:#667085;
+      font-weight:800;
+    }
+    .nav-item span{ display:block; font-size:1.05rem; margin-bottom:2px; }
+    .nav-item.active{ color:var(--konrad-red); }
+    .state-message{
+      display:none;
+      margin-top:12px;
+      padding:11px 12px;
+      border-radius:15px;
+      font-weight:850;
+      font-size:.84rem;
+      color:#027A48;
+      background:#ECFDF3;
+      border:1px solid #ABEFC6;
+    }
+    .state-message.show{ display:block; animation:fadeUp .25s ease both; }
+    .checks{
+      display:none;
+      margin-top:12px;
+      grid-template-columns:1fr 1fr;
+      gap:8px;
+    }
+    .checks.show{ display:grid; }
+    .check-pill{
+      background:#F0FDF4;
+      color:#027A48;
+      border:1px solid #BBF7D0;
+      border-radius:999px;
+      padding:7px 9px;
+      font-size:.73rem;
+      font-weight:850;
+    }
+    .glow-nav .bottom-nav{ box-shadow:0 -10px 30px rgba(227,6,19,.16); border-top:2px solid rgba(227,6,19,.25); }
+    .glow-action .reserve-btn{ outline:4px solid rgba(227,6,19,.18); transform:translateY(-2px); }
+    .glow-color .icon-box{ background:linear-gradient(135deg, #DBEAFE, #FEE2E2); }
+    .glow-access .phone-body{ background:linear-gradient(180deg, #fff, #F8FAFC); }
+
+    .decision-panel{
+      background:#fff;
+      border:1px solid var(--line);
+      border-radius:30px;
+      padding:24px;
+      box-shadow:0 16px 34px rgba(16,24,40,.09);
+    }
+    .decision-head{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      flex-wrap:wrap;
+      margin-bottom:16px;
+    }
+    .decision-head h3{ margin:0; color:var(--navy); font-size:1.45rem; }
+    .score-chip{
+      background:#FFF1F2;
+      color:var(--konrad-red);
+      padding:9px 12px;
+      border-radius:999px;
+      font-weight:900;
+    }
+    .questions{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+    }
+    .question-card{
+      background:#F9FAFB;
+      border:1px solid var(--line);
+      border-radius:22px;
+      padding:18px;
+    }
+    .question-card h4{ margin:0 0 12px; color:var(--navy); }
+    .option{
+      display:block;
+      width:100%;
+      text-align:left;
+      background:#fff;
+      border:1px solid #D0D5DD;
+      color:#344054;
+      border-radius:16px;
+      padding:13px 14px;
+      margin:9px 0;
+      font-weight:750;
+      line-height:1.38;
+    }
+    .option:hover{ border-color:var(--konrad-red); transform:translateY(-1px); }
+    .option.correct{ background:#ECFDF3; border-color:#12B76A; color:#027A48; }
+    .option.incorrect{ background:#FEF3F2; border-color:#F04438; color:#B42318; }
+    .option[disabled]{ cursor:not-allowed; opacity:.95; }
+    .feedback{
+      display:none;
+      margin-top:12px;
+      border-radius:16px;
+      padding:12px 13px;
+      font-weight:750;
+      line-height:1.45;
+      font-size:.93rem;
+    }
+    .feedback.show{ display:block; animation:fadeUp .2s ease both; }
+    .feedback.ok{ background:#ECFDF3; color:#027A48; border:1px solid #ABEFC6; }
+    .feedback.bad{ background:#FEF3F2; color:#B42318; border:1px solid #FECDCA; }
+    .next-wrap{ display:flex; justify-content:flex-end; margin-top:18px; }
+
+    .result-grid{
+      display:grid;
+      grid-template-columns:.8fr 1.2fr;
+      gap:22px;
+      align-items:start;
+    }
+    .score-big{
+      background:linear-gradient(135deg, var(--navy), var(--navy-2));
+      color:#fff;
+      border-radius:30px;
+      padding:30px;
+      text-align:center;
+      box-shadow:var(--shadow);
+    }
+    .score-big .num{ font-size:4rem; font-weight:950; letter-spacing:-.06em; margin:10px 0; }
+    .level{
+      display:inline-block;
+      padding:9px 13px;
+      border-radius:999px;
+      background:rgba(255,255,255,.12);
+      font-weight:900;
+      color:#fff;
+    }
+    .summary-card{
+      background:#fff;
+      border:1px solid var(--line);
+      border-radius:24px;
+      padding:22px;
+      margin-bottom:14px;
+    }
+    .summary-card h3{ margin:0 0 8px; color:var(--navy); }
+    .summary-card p{ margin:0; line-height:1.6; color:var(--muted); }
+
+    #certificate{
+      position:absolute;
+      left:-99999px;
+      top:0;
+      width:1120px;
+      min-height:790px;
+      padding:58px 64px;
+      background:#fff;
+      color:#101828;
+      border:18px solid #F2F4F7;
+      font-family: Inter, Arial, sans-serif;
+    }
+    .cert-inner{
+      border:3px solid var(--konrad-red);
+      min-height:650px;
+      padding:34px 44px;
+      position:relative;
+      overflow:hidden;
+    }
+    .cert-inner::after{
+      content:"";
+      position:absolute;
+      right:-100px; bottom:-110px;
+      width:340px; height:340px;
+      background:rgba(227,6,19,.08);
+      border-radius:50%;
+    }
+    .cert-head{ display:flex; align-items:center; justify-content:space-between; gap:20px; border-bottom:2px solid #EAECF0; padding-bottom:18px; }
+    .cert-head img{ width:220px; }
+    .cert-title{ text-align:center; margin:46px 0 22px; }
+    .cert-title h2{ font-size:46px; margin:0; color:var(--konrad-red); letter-spacing:-.04em; }
+    .cert-title p{ color:#667085; font-size:18px; }
+    .cert-name{ font-size:36px; font-weight:900; text-align:center; margin:28px 0; color:#101828; border-bottom:2px solid #D0D5DD; padding-bottom:12px; }
+    .cert-text{ font-size:20px; line-height:1.7; text-align:center; max-width:860px; margin:0 auto; color:#344054; }
+    .cert-meta{ display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:34px; }
+    .cert-meta div{ border:1px solid #EAECF0; background:#F9FAFB; border-radius:16px; padding:14px; font-weight:800; color:#344054; }
+    .cert-footer{ margin-top:42px; display:flex; justify-content:space-between; align-items:end; color:#667085; font-size:15px; }
+    .signature{ border-top:2px solid #101828; padding-top:8px; color:#101828; font-weight:850; text-align:center; min-width:280px; }
+
+    .hidden{ display:none !important; }
+
+
+    body.compact-header header{
+      padding:12px 16px;
+      border-radius:22px;
+      border-top-width:5px;
+      box-shadow:0 12px 28px rgba(16,24,40,.08);
+    }
+    body.compact-header header h1{font-size:clamp(1.1rem,1.6vw,1.55rem);}
+    body.compact-header header p{margin:4px 0 6px;font-size:.86rem;}
+    body.compact-header .brand-lockup img{width:168px;}
+    body.compact-header .tag{padding:5px 10px;font-size:.74rem;}
+    body.compact-header .course-meta{grid-template-columns:repeat(4, minmax(120px, 1fr));gap:6px;max-width:100%;}
+    body.compact-header .meta-pill{font-size:.72rem;padding:7px 8px;border-radius:12px;}
+
+    .sim-instruction{
+      display:grid;
+      grid-template-columns:auto 1fr;
+      gap:14px;
+      align-items:start;
+      background:linear-gradient(135deg, #fff, #FFF6FA);
+      border:1px solid rgba(232,10,106,.16);
+      border-radius:24px;
+      padding:18px 20px;
+      margin:0 0 20px;
+      box-shadow:0 12px 28px rgba(16,24,40,.06);
+    }
+    .sim-instruction .icon{
+      width:48px;height:48px;border-radius:16px;display:grid;place-items:center;
+      background:linear-gradient(135deg,var(--konrad-purple),var(--konrad-red));
+      color:#fff;font-size:1.35rem;box-shadow:0 10px 22px rgba(86,22,109,.18);
+    }
+    .sim-instruction h3{margin:0 0 6px;color:var(--navy);font-size:1.15rem;}
+    .sim-instruction p{margin:0;color:var(--muted);line-height:1.55;}
+
+    .insight-box{
+      margin-top:14px;
+      padding:13px 14px;
+      border-radius:18px;
+      background:#F9FAFB;
+      border:1px solid var(--line);
+      color:var(--muted);
+      font-size:.9rem;
+      line-height:1.45;
+      min-height:66px;
+      transition:.25s ease;
+    }
+    .insight-box strong{color:var(--navy);}
+    .insight-box.updated{
+      background:#ECFDF3;
+      border-color:#ABEFC6;
+      color:#027A48;
+      transform:translateY(-2px);
+    }
+
+    .stage-pulse{animation:pulseUi .9s ease both;}
+    @keyframes pulseUi{0%{transform:scale(1)}45%{transform:scale(1.035)}100%{transform:scale(1)}}
+    .reserve-btn.stage-pulse{box-shadow:0 0 0 7px rgba(232,10,106,.12),0 12px 22px rgba(227,6,19,.22);}
+    .bottom-nav.stage-pulse{box-shadow:0 -12px 32px rgba(232,10,106,.18);}
+
+    .final-compare{
+      display:grid;
+      grid-template-columns:repeat(3, minmax(0,1fr));
+      gap:14px;
+      margin:20px 0 6px;
+    }
+    .compare-card{
+      background:#fff;
+      border:1px solid var(--line);
+      border-radius:22px;
+      padding:18px;
+      box-shadow:0 12px 26px rgba(16,24,40,.06);
+    }
+    .compare-card h3{margin:0 0 8px;color:var(--navy);font-size:1.05rem;}
+    .compare-card p{margin:0;color:var(--muted);line-height:1.55;font-size:.93rem;}
+    .compare-card.material{border-top:5px solid var(--purple);}
+    .compare-card.hig{border-top:5px solid var(--konrad-purple);}
+    .compare-card.multi{border-top:5px solid var(--konrad-red);}
+    .result-note{
+      margin:18px 0;
+      border-left:5px solid var(--konrad-lime);
+      background:#FAF7FC;
+      padding:16px 18px;
+      border-radius:18px;
+      color:#3A134D;
+      font-weight:800;
+      line-height:1.5;
+    }
+
+    @media (max-width: 980px){
+      .hero-grid, .sim-grid, .questions, .result-grid, .final-compare{ grid-template-columns:1fr; }
+      header{ align-items:flex-start; position:relative; top:auto; }
+      .hero{ min-height:auto; }
+    }
+    @media (max-width: 620px){
+      .container{ width:min(100% - 20px, 1180px); padding-left:8px; }
+      header{ flex-direction:column; border-radius:22px; padding:16px; }
+      .brand-lockup img{ width:190px; }
+      .course-meta, .hero-meta, body.compact-header .course-meta{grid-template-columns:1fr;}
+      .hero, .panel{ border-radius:24px; padding:22px; }
+      .phone{ min-height:545px; border-width:7px; }
+      .checks{ grid-template-columns:1fr; }
+      .actions, .next-wrap{ justify-content:stretch; }
+      button, .btn{ width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="konrad-rail" aria-hidden="true"></div>
+  <div class="container">
+    <header>
+      <div class="brand-lockup" aria-label="Fundación Universitaria Konrad Lorenz">
+        <img src="https://www.konradlorenz.edu.co/wp-content/themes/andreco/images/logo-konrad.png" alt="Logo Konrad Lorenz" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="brand-fallback" aria-hidden="true">
+          <div class="k-mark">K</div>
+          <div class="brand-text">KONRAD<br>LORENZ<small>Fundación Universitaria</small></div>
+        </div>
+      </div>
+      <div>
+        <h1>Reto UI: una app, dos ecosistemas</h1>
+        <p>Simulador interactivo institucional para diseño multiplataforma.</p>
+        <span class="tag">Material Design vs Human Interface Guidelines</span>
+        <div class="course-meta" aria-label="Información académica del OVA">
+          <div class="meta-pill"><strong>Programa:</strong> Tecnología en Desarrollo de Software</div>
+          <div class="meta-pill"><strong>Asignatura:</strong> Diseño de interfaces</div>
+          <div class="meta-pill"><strong>Módulo 1:</strong> Fundamentos de interfaces y diseño centrado en el usuario</div>
+          <div class="meta-pill"><strong>Temática 4:</strong> Diseño multiplataforma</div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="screen-home" class="screen active">
+        <div class="hero">
+          <div class="hero-grid">
+            <div>
+              <div class="eyebrow">🎓 Simulador institucional</div>
+              <h2>Reto UI:<br><span>una app,</span><br>dos ecosistemas</h2>
+              <div class="hero-meta" aria-label="Datos académicos">
+                <div class="meta-pill"><strong>Programa:</strong> Tecnología en Desarrollo de Software</div>
+                <div class="meta-pill"><strong>Curso:</strong> Diseño de interfaces</div>
+                <div class="meta-pill"><strong>Módulo 1:</strong> Fundamentos de interfaces y diseño centrado en el usuario</div>
+                <div class="meta-pill"><strong>Temática 4:</strong> Diseño multiplataforma</div>
+              </div>
+              <p>Bienvenido al simulador interactivo de diseño multiplataforma. En este reto adaptarás una misma app de reservas para dos ecosistemas: Android e iOS.</p>
+              <div class="key-box">La app es la misma, pero las decisiones de diseño cambian según el ecosistema.</div>
+              <div class="actions">
+                <button class="primary" onclick="goTo('screen-form')">Comenzar</button>
+                <button class="ghost" onclick="goTo('screen-intro')">Ver reto</button>
+              </div>
+            </div>
+            <div class="ecosystem-card">
+              <h3>¿Qué vas a comparar?</h3>
+              <div class="mini-comparison">
+                <div class="mini-card">
+                  <strong><span class="badge b-material">M</span>Material Design</strong>
+                  <p>Componentes, color, iconos, jerarquía visual, movimiento y consistencia en interfaces adaptables.</p>
+                </div>
+                <div class="mini-card">
+                  <strong><span class="badge b-ios">H</span>Human Interface Guidelines</strong>
+                  <p>Claridad, familiaridad, navegación nativa, controles comprensibles y accesibilidad en plataformas Apple.</p>
+                </div>
+                <div class="mini-card">
+                  <strong>🎯 Meta del reto</strong>
+                  <p>Tomar decisiones de diseño que respeten las reglas y expectativas de cada plataforma.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-form" class="screen">
+        <div class="panel form-card">
+          <h2>Ingreso del estudiante</h2>
+          <p class="lead">Escribe tu nombre completo para iniciar. Este dato aparecerá en el recorrido, resultado final y certificado de participación.</p>
+          <label for="studentName">Nombre completo del estudiante</label>
+          <input id="studentName" type="text" placeholder="Ejemplo: Laura Martínez Pérez" autocomplete="name" />
+          <p id="nameError" class="danger-text">Por favor ingresa tu nombre completo para iniciar el simulador.</p>
+          <div class="actions">
+            <button class="secondary" onclick="goTo('screen-home')">Volver</button>
+            <button class="primary" onclick="startWithName()">Iniciar reto</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-intro" class="screen">
+        <div class="panel">
+          <h2>Introducción al reto</h2>
+          <p class="lead">Una empresa necesita una app para reservar servicios. La app debe permitir al usuario ver servicios disponibles, revisar detalles y confirmar una reserva.</p>
+          <div class="summary-card">
+            <h3>Tu tarea</h3>
+            <p>Adaptar la misma experiencia para Android y para iOS. En cada etapa tomarás decisiones relacionadas con navegación, acción principal, iconos, color, estados y accesibilidad.</p>
+          </div>
+          <div class="summary-card">
+            <h3>Idea clave</h3>
+            <p>Diseñar multiplataforma no es copiar la misma pantalla. Es adaptar la experiencia a las reglas y expectativas de cada plataforma.</p>
+          </div>
+          <div class="actions">
+            <button class="secondary" onclick="goTo('screen-form')">Registrar nombre</button>
+            <button class="primary" onclick="requireNameOrGo()">Ir al simulador</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-simulator" class="screen">
+        <div class="student-strip">
+          <div><strong>Estudiante:</strong> <span class="studentNameView">—</span></div>
+          <div class="progress-wrap">
+            <span id="progressText" class="progress-text">Etapa 1 de 5</span>
+            <div class="progress-bar" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="sim-instruction" role="note" aria-label="Instrucción del simulador">
+          <div class="icon">🧭</div>
+          <div>
+            <h3>Antes de responder, observa las dos interfaces</h3>
+            <p>Lee el caso, compara Android y iOS, y selecciona la decisión que mejor se adapta a cada ecosistema. Cada respuesta modifica visualmente el mockup para mostrar cómo una decisión de diseño impacta la experiencia.</p>
+          </div>
+        </div>
+
+        <div class="sim-grid">
+          <div class="mock-section">
+            <div class="mock-title">Android / Material Design <span class="platform-label">componentes · color · capas</span></div>
+            <div id="androidPhone" class="phone android">
+              <div class="appbar">
+                <div class="status"><span>12:30</span><span>● ● ●</span></div>
+                <h4>ReservaPro</h4>
+                <small>Servicios disponibles</small>
+              </div>
+              <div class="phone-body">
+                <div class="search-chip">🔎 Buscar servicio</div>
+                <div class="service-card"><div class="icon-box">💇</div><div><h5>Corte y estilo</h5><p>Hoy · 3 horarios disponibles</p></div></div>
+                <div class="service-card"><div class="icon-box">🧘</div><div><h5>Sesión wellness</h5><p>Mañana · desde 8:00 a.m.</p></div></div>
+                <button class="reserve-btn" type="button">Reservar</button>
+                <div id="androidState" class="state-message">✅ Reserva confirmada</div>
+                <div id="androidChecks" class="checks">
+                  <span class="check-pill">✓ Contraste</span><span class="check-pill">✓ Texto legible</span><span class="check-pill">✓ Toque cómodo</span><span class="check-pill">✓ Jerarquía clara</span>
+                </div>
+              </div>
+              <div class="bottom-nav"><div class="nav-item active"><span>⌂</span>Inicio</div><div class="nav-item"><span>▦</span>Servicios</div><div class="nav-item"><span>✓</span>Reservas</div></div>
+            </div>
+            <div id="androidInsight" class="insight-box"><strong>Guía Material Design:</strong> observa cómo los componentes, el color, la elevación y los estados ayudan a organizar la experiencia.</div>
+          </div>
+
+          <div class="mock-section">
+            <div class="mock-title">iOS / HIG <span class="platform-label">claridad · familiaridad · accesibilidad</span></div>
+            <div id="iosPhone" class="phone ios">
+              <div class="appbar">
+                <div class="status"><span>9:41</span><span>● ● ▰</span></div>
+                <h4>Reservas</h4>
+                <small>Elige un servicio</small>
+              </div>
+              <div class="phone-body">
+                <div class="search-chip">Buscar</div>
+                <div class="service-card"><div class="icon-box">💇</div><div><h5>Corte y estilo</h5><p>Disponible hoy</p></div></div>
+                <div class="service-card"><div class="icon-box">🧘</div><div><h5>Sesión wellness</h5><p>Disponible mañana</p></div></div>
+                <button class="reserve-btn" type="button">Reservar servicio</button>
+                <div id="iosState" class="state-message">✅ Reserva confirmada</div>
+                <div id="iosChecks" class="checks">
+                  <span class="check-pill">✓ Legibilidad</span><span class="check-pill">✓ Navegación</span><span class="check-pill">✓ Control táctil</span><span class="check-pill">✓ Apoyo accesible</span>
+                </div>
+              </div>
+              <div class="bottom-nav"><div class="nav-item active"><span>⌂</span>Inicio</div><div class="nav-item"><span>▤</span>Servicios</div><div class="nav-item"><span>◷</span>Historial</div></div>
+            </div>
+            <div id="iosInsight" class="insight-box"><strong>Guía HIG:</strong> observa cómo la claridad, la familiaridad, los controles comprensibles y la accesibilidad hacen que la app se sienta natural.</div>
+          </div>
+        </div>
+
+        <div class="decision-panel">
+          <div class="decision-head">
+            <div>
+              <h3 id="stageTitle">Etapa 1: Navegación</h3>
+              <p id="stageHelp" class="lead">Elige la decisión más adecuada para cada ecosistema.</p>
+            </div>
+            <div class="score-chip">Puntaje: <span id="scoreView">0</span> / 10</div>
+          </div>
+          <div id="questions" class="questions"></div>
+          <div class="next-wrap"><button id="nextBtn" class="primary" onclick="nextStage()" disabled>Siguiente etapa</button></div>
+        </div>
+      </section>
+
+      <section id="screen-result" class="screen">
+        <div class="panel">
+          <h2>Resultado del reto</h2>
+          <p class="lead"><strong>Estudiante:</strong> <span class="studentNameView">—</span></p>
+          <div class="result-grid">
+            <div class="score-big">
+              <div>Tu puntaje</div>
+              <div class="num"><span id="finalScore">0</span>/10</div>
+              <span id="levelBadge" class="level">Nivel</span>
+            </div>
+            <div>
+              <div class="summary-card"><h3>Lectura del resultado</h3><p id="resultMessage">Tu desempeño muestra qué tan bien lograste adaptar decisiones de interfaz a cada ecosistema.</p></div>
+              <div class="summary-card"><h3>Recomendación de mejora</h3><p id="resultAdvice">Revisa la relación entre plataforma, patrón de navegación, acción principal y accesibilidad.</p></div>
+            </div>
+          </div>
+
+          <div class="final-compare" aria-label="Resumen comparativo final">
+            <div class="compare-card material"><h3>Material Design</h3><p>Componentes consistentes, color con intención, jerarquía visual, iconos claros, profundidad y retroalimentación visible.</p></div>
+            <div class="compare-card hig"><h3>Human Interface Guidelines</h3><p>Claridad, familiaridad, navegación nativa, controles comprensibles, legibilidad y accesibilidad.</p></div>
+            <div class="compare-card multi"><h3>Diseño multiplataforma</h3><p>Mantiene coherencia de marca, pero adapta navegación, componentes e interacción a las expectativas de cada ecosistema.</p></div>
+          </div>
+          <div class="result-note">Conclusión: diseñar multiplataforma no es copiar una pantalla. Es conservar una experiencia reconocible mientras la interfaz se adapta a las reglas de Android, iOS o web.</div>
+          <div class="actions">
+            <button class="secondary" onclick="restart()">Reiniciar simulador</button>
+            <button class="primary" onclick="downloadCertificate()">Generar certificado PDF</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <section id="certificate" aria-hidden="true">
+    <div class="cert-inner">
+      <div class="cert-head">
+        <div class="brand-lockup" aria-label="Fundación Universitaria Konrad Lorenz">
+          <img src="https://www.konradlorenz.edu.co/wp-content/themes/andreco/images/logo-konrad.png" alt="Logo Konrad Lorenz" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+          <div class="brand-fallback" aria-hidden="true">
+            <div class="k-mark">K</div>
+            <div class="brand-text">KONRAD<br>LORENZ<small>Fundación Universitaria</small></div>
+          </div>
+        </div>
+        <div style="text-align:right;font-weight:900;color:#56166D;">Fundación Universitaria<br>Konrad Lorenz</div>
+      </div>
+      <div class="cert-title">
+        <h2>Certificado de participación</h2>
+        <p>Simulador interactivo de diseño multiplataforma</p>
+      </div>
+      <p class="cert-text">La Fundación Universitaria Konrad Lorenz certifica que:</p>
+      <div id="certName" class="cert-name">Nombre del estudiante</div>
+      <p class="cert-text">participó en el simulador interactivo <strong>“Reto UI: una app, dos ecosistemas”</strong>, correspondiente a la asignatura <strong>Diseño de interfaces</strong>, Módulo 1: Fundamentos de interfaces y diseño centrado en el usuario, Temática 4: Diseño multiplataforma.</p>
+      <div class="cert-meta">
+        <div>Puntaje obtenido: <span id="certScore">0 / 10 decisiones correctas</span></div>
+        <div>Fecha: <span id="certDate">—</span></div>
+        <div>Programa: Tecnología en Desarrollo de Software</div>
+        <div>Asignatura: Diseño de interfaces</div>
+        <div>Módulo 1: Fundamentos de interfaces y diseño centrado en el usuario</div>
+        <div>Temática 4: Diseño multiplataforma</div>
+      </div>
+      <p class="cert-text" style="margin-top:28px;font-size:18px;">Este ejercicio fortaleció la comprensión del diseño multiplataforma mediante la comparación entre Material Design y Human Interface Guidelines.</p>
+      <div class="cert-footer">
+        <div>Certificado generado automáticamente por el simulador.</div>
+        <div class="signature">Diseño de interfaces</div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const logoUrl = 'https://www.konradlorenz.edu.co/wp-content/themes/andreco/images/logo-konrad.png';
+    let studentName = '';
+    let score = 0;
+    let currentStage = 0;
+    const answered = { android:false, ios:false };
+
+    const stages = [
+      {
+        title:'Etapa 1: Navegación',
+        help:'Define cómo se mueve el usuario dentro de la app.',
+        visual:'glow-nav',
+        questions:{
+          android:{
+            label:'Android / Material Design',
+            text:'¿Qué opción respeta mejor un enfoque Material Design para organizar las secciones principales?',
+            options:[
+              'Usar una barra inferior clara para secciones principales como Inicio, Servicios y Reservas.',
+              'Ocultar todas las secciones en un menú difícil de encontrar.',
+              'Cambiar la navegación en cada pantalla sin un patrón fijo.'
+            ], correct:0,
+            feedback:'Correcto. En Material Design, la navegación debe ser clara, consistente y fácil de reconocer en diferentes pantallas.',
+            bad:'No exactamente. La navegación inconsistente o escondida aumenta la carga del usuario y dificulta completar tareas.'
+          },
+          ios:{
+            label:'iOS / HIG',
+            text:'¿Qué opción se acerca mejor a una experiencia alineada con HIG?',
+            options:[
+              'Usar una navegación clara, familiar y con opción de volver fácilmente.',
+              'Ubicar botones sin jerarquía ni relación con el contenido.',
+              'Usar controles complejos que el usuario no reconoce.'
+            ], correct:0,
+            feedback:'Correcto. Las HIG buscan que la navegación se sienta natural, familiar y coherente con la plataforma.',
+            bad:'No exactamente. Las HIG priorizan claridad, familiaridad y patrones que el usuario ya reconoce.'
+          }
+        }
+      },
+      {
+        title:'Etapa 2: Acción principal', help:'Elige cómo destacar la acción “Reservar”.', visual:'glow-action',
+        questions:{
+          android:{ label:'Android / Material Design', text:'¿Cómo destacarías la acción principal “Reservar”?', options:['Con un botón principal visible, buen contraste y ubicación clara.','Con un texto pequeño al final de la pantalla.','Con varios botones iguales que compitan entre sí.'], correct:0, feedback:'Correcto. La acción principal debe destacarse visualmente para que el usuario sepa qué hacer.', bad:'No exactamente. La acción principal debe ser fácil de encontrar y diferenciar de acciones secundarias.' },
+          ios:{ label:'iOS / HIG', text:'¿Cómo debería presentarse la acción “Reservar” en una interfaz alineada con HIG?', options:['Como una acción clara, con texto comprensible, buen tamaño y comportamiento predecible.','Como un icono ambiguo sin texto.','Como una acción escondida dentro de varias capas innecesarias.'], correct:0, feedback:'Correcto. Las HIG priorizan claridad, familiaridad y facilidad de acción.', bad:'No exactamente. Una acción importante debe ser comprensible, visible y predecible.' }
+        }
+      },
+      {
+        title:'Etapa 3: Iconos y color', help:'Selecciona decisiones que comuniquen acciones, estados y jerarquías.', visual:'glow-color',
+        questions:{
+          android:{ label:'Android / Material Design', text:'¿Cuál decisión aplica mejor Material Design?', options:['Usar iconos simples, color primario para acciones importantes y colores de estado para éxito, error o advertencia.','Usar muchos colores sin significado.','Usar iconos decorativos que no comunican ninguna acción.'], correct:0, feedback:'Correcto. En Material Design, el color y los iconos deben comunicar acciones, estados y jerarquía visual.', bad:'No exactamente. Color e iconos deben tener una función clara dentro de la interfaz.' },
+          ios:{ label:'iOS / HIG', text:'¿Qué decisión mejora la claridad en una interfaz alineada con HIG?', options:['Usar iconos reconocibles, texto claro y suficiente contraste.','Usar iconos muy detallados que se pierdan en pantallas pequeñas.','Usar bajo contraste para que la pantalla se vea más suave.'], correct:0, feedback:'Correcto. Las HIG promueven claridad visual, legibilidad y accesibilidad.', bad:'No exactamente. La interfaz debe ser legible y sus símbolos deben reconocerse con facilidad.' }
+        }
+      },
+      {
+        title:'Etapa 4: Estados y retroalimentación', help:'Decide cómo confirmar una acción importante.', visual:'show-state',
+        questions:{
+          android:{ label:'Android / Material Design', text:'Después de confirmar una reserva, ¿qué debería mostrar la interfaz?', options:['Un mensaje claro de confirmación con color de éxito y retroalimentación visible.','No mostrar nada y dejar que el usuario adivine si la reserva se realizó.','Mostrar un mensaje ambiguo sin relación con la acción.'], correct:0, feedback:'Correcto. La interfaz debe confirmar las acciones del usuario mediante estados visibles y comprensibles.', bad:'No exactamente. El usuario necesita retroalimentación para saber si la acción fue realizada.' },
+          ios:{ label:'iOS / HIG', text:'¿Qué respuesta se alinea mejor con HIG después de una acción importante?', options:['Mostrar una confirmación clara, breve y fácil de entender.','Cambiar de pantalla sin explicar qué ocurrió.','Usar una animación larga que distraiga de la tarea.'], correct:0, feedback:'Correcto. La retroalimentación debe ayudar al usuario a entender qué pasó y qué puede hacer después.', bad:'No exactamente. La retroalimentación debe ser clara, breve y útil.' }
+        }
+      },
+      {
+        title:'Etapa 5: Accesibilidad y revisión final', help:'Verifica si la interfaz puede ser usada con claridad por diferentes personas.', visual:'glow-access',
+        questions:{
+          android:{ label:'Android / Material Design', text:'¿Qué revisión es importante antes de finalizar la interfaz?', options:['Verificar contraste, tamaño de texto, tamaño táctil y jerarquía visual.','Agregar más colores aunque no tengan función.','Reducir los botones para que quepa más información.'], correct:0, feedback:'Correcto. Una interfaz accesible facilita la lectura, la interacción y la comprensión.', bad:'No exactamente. La accesibilidad requiere contraste, legibilidad y elementos fáciles de tocar.' },
+          ios:{ label:'iOS / HIG', text:'¿Qué revisión se relaciona mejor con las HIG?', options:['Comprobar legibilidad, navegación clara, controles fáciles de tocar y compatibilidad con tecnologías de apoyo.','Priorizar solo la estética visual.','Ignorar la accesibilidad si la app se ve bien.'], correct:0, feedback:'Correcto. Las HIG integran accesibilidad como parte esencial de una buena experiencia.', bad:'No exactamente. La accesibilidad no es opcional; hace parte de la calidad de la interfaz.' }
+        }
+      }
+    ];
+
+    function goTo(id){
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.body.classList.toggle('compact-header', id === 'screen-simulator' || id === 'screen-result');
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    function startWithName(){
+      const input = document.getElementById('studentName');
+      const error = document.getElementById('nameError');
+      const value = input.value.trim().replace(/\s+/g, ' ');
+      if(!value){ error.style.display='block'; input.focus(); return; }
+      error.style.display='none';
+      studentName = value;
+      document.querySelectorAll('.studentNameView').forEach(el => el.textContent = studentName);
+      goTo('screen-intro');
+    }
+
+    function requireNameOrGo(){
+      if(!studentName){ goTo('screen-form'); return; }
+      score = 0; currentStage = 0;
+      renderStage();
+      goTo('screen-simulator');
+    }
+
+    function renderStage(){
+      answered.android = false; answered.ios = false;
+      const stage = stages[currentStage];
+      document.getElementById('stageTitle').textContent = stage.title;
+      document.getElementById('stageHelp').textContent = stage.help;
+      document.getElementById('scoreView').textContent = score;
+      document.getElementById('progressText').textContent = `Etapa ${currentStage + 1} de ${stages.length}`;
+      document.getElementById('progressFill').style.width = `${(currentStage / stages.length) * 100}%`;
+      document.getElementById('nextBtn').disabled = true;
+      document.getElementById('nextBtn').textContent = currentStage === stages.length - 1 ? 'Ver resultado' : 'Siguiente etapa';
+      resetStageMicrocopy();
+      const box = document.getElementById('questions');
+      box.innerHTML = '';
+      box.appendChild(questionCard('android', stage.questions.android));
+      box.appendChild(questionCard('ios', stage.questions.ios));
+    }
+
+    function questionCard(platform, q){
+      const card = document.createElement('div');
+      card.className = 'question-card';
+      const title = document.createElement('h4');
+      title.textContent = q.label;
+      const text = document.createElement('p');
+      text.className = 'lead';
+      text.style.marginBottom = '12px';
+      text.textContent = q.text;
+      card.appendChild(title);
+      card.appendChild(text);
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.type = 'button';
+        btn.textContent = `${String.fromCharCode(65 + idx)}. ${opt}`;
+        btn.onclick = () => answer(platform, idx, btn, card, q);
+        card.appendChild(btn);
+      });
+      const feedback = document.createElement('div');
+      feedback.className = 'feedback';
+      feedback.id = `feedback-${platform}`;
+      card.appendChild(feedback);
+      return card;
+    }
+
+    function answer(platform, idx, btn, card, q){
+      if(answered[platform]) return;
+      answered[platform] = true;
+      const options = card.querySelectorAll('.option');
+      options.forEach((o, i) => {
+        o.disabled = true;
+        if(i === q.correct) o.classList.add('correct');
+      });
+      const fb = card.querySelector('.feedback');
+      if(idx === q.correct){
+        score++;
+        fb.textContent = q.feedback;
+        fb.className = 'feedback show ok';
+        updateMockup(platform);
+      }else{
+        btn.classList.add('incorrect');
+        fb.textContent = q.bad;
+        fb.className = 'feedback show bad';
+      }
+      document.getElementById('scoreView').textContent = score;
+      if(answered.android && answered.ios) document.getElementById('nextBtn').disabled = false;
+    }
+
+    function stageInsight(platform){
+      const material = [
+        'Se resaltó la navegación: Material Design requiere rutas claras y consistentes entre secciones.',
+        'Se resaltó la acción principal: el botón “Reservar” debe tener jerarquía, contraste y ubicación visible.',
+        'Se reforzó color e iconografía: los colores e iconos comunican acciones, estados y prioridad visual.',
+        'Se mostró una confirmación: el usuario necesita saber que la reserva fue realizada correctamente.',
+        'Se activó la revisión de accesibilidad: contraste, tamaño táctil, legibilidad y jerarquía clara.'
+      ];
+      const hig = [
+        'Se resaltó la navegación: las HIG privilegian rutas familiares y opción de volver sin fricción.',
+        'Se resaltó la acción principal: en iOS la acción debe ser clara, comprensible y predecible.',
+        'Se reforzó claridad visual: iconos reconocibles, texto claro y contraste suficiente.',
+        'Se mostró una confirmación breve: la retroalimentación debe explicar qué ocurrió sin distraer.',
+        'Se activó la revisión HIG: legibilidad, navegación clara, controles táctiles y apoyo accesible.'
+      ];
+      return platform === 'android' ? material[currentStage] : hig[currentStage];
+    }
+
+    function resetStageMicrocopy(){
+      const baseAndroid = '<strong>Guía Material Design:</strong> responde la decisión de esta etapa y observa cómo cambia la interfaz Android.';
+      const baseIos = '<strong>Guía HIG:</strong> responde la decisión de esta etapa y observa cómo cambia la interfaz iOS.';
+      const a = document.getElementById('androidInsight');
+      const i = document.getElementById('iosInsight');
+      if(a){ a.innerHTML = baseAndroid; a.classList.remove('updated'); }
+      if(i){ i.innerHTML = baseIos; i.classList.remove('updated'); }
+    }
+
+    function updateMockup(platform){
+      const stage = stages[currentStage];
+      const phone = document.getElementById(platform === 'android' ? 'androidPhone' : 'iosPhone');
+      const insight = document.getElementById(platform === 'android' ? 'androidInsight' : 'iosInsight');
+      if(insight){
+        insight.innerHTML = `<strong>Decisión aplicada:</strong> ${stageInsight(platform)}`;
+        insight.classList.add('updated');
+      }
+      phone.classList.add('highlight');
+      setTimeout(() => phone.classList.remove('highlight'), 700);
+      if(stage.visual === 'glow-nav'){
+        const nav = phone.querySelector('.bottom-nav');
+        nav.classList.add('stage-pulse');
+        setTimeout(() => nav.classList.remove('stage-pulse'), 900);
+      }
+      if(stage.visual === 'glow-action'){
+        const btn = phone.querySelector('.reserve-btn');
+        btn.classList.add('stage-pulse');
+        setTimeout(() => btn.classList.remove('stage-pulse'), 900);
+      }
+      if(stage.visual === 'show-state'){
+        document.getElementById(platform === 'android' ? 'androidState' : 'iosState').classList.add('show');
+        return;
+      }
+      if(stage.visual === 'glow-access'){
+        phone.classList.add('glow-access');
+        document.getElementById(platform === 'android' ? 'androidChecks' : 'iosChecks').classList.add('show');
+        return;
+      }
+      phone.classList.add(stage.visual);
+    }
+
+    function nextStage(){
+      if(currentStage < stages.length - 1){
+        currentStage++;
+        renderStage();
+      }else{
+        finish();
+      }
+    }
+
+    function finish(){
+      document.getElementById('progressFill').style.width = '100%';
+      document.getElementById('finalScore').textContent = score;
+      const badge = document.getElementById('levelBadge');
+      const msg = document.getElementById('resultMessage');
+      const advice = document.getElementById('resultAdvice');
+      if(score <= 4){
+        badge.textContent = 'Nivel inicial';
+        msg.textContent = 'Reconoces algunos elementos, pero todavía debes fortalecer la diferencia entre reglas de plataforma y decisiones visuales de la interfaz.';
+        advice.textContent = 'Repasa navegación, acción principal y accesibilidad. Antes de diseñar, identifica si la decisión responde a Android, iOS o a la marca del producto.';
+      }else if(score <= 7){
+        badge.textContent = 'Nivel intermedio';
+        msg.textContent = 'Comprendes la lógica general del diseño multiplataforma, aunque algunas decisiones específicas pueden ajustarse mejor a cada ecosistema.';
+        advice.textContent = 'Revisa con más detalle cómo Material Design usa componentes, color y estados, y cómo las HIG priorizan claridad, familiaridad y experiencia nativa.';
+      }else{
+        badge.textContent = 'Nivel avanzado';
+        msg.textContent = 'Lograste adaptar la experiencia respetando las reglas de Material Design y Human Interface Guidelines.';
+        advice.textContent = 'Excelente criterio. Tu resultado muestra equilibrio entre coherencia de marca, usabilidad, accesibilidad y adaptación a la plataforma.';
+      }
+      document.querySelectorAll('.studentNameView').forEach(el => el.textContent = studentName);
+      goTo('screen-result');
+    }
+
+    function restart(){
+      score = 0;
+      currentStage = 0;
+      ['androidPhone','iosPhone'].forEach(id => {
+        document.getElementById(id).className = document.getElementById(id).className.includes('android') ? 'phone android' : 'phone ios';
+      });
+      ['androidState','iosState'].forEach(id => document.getElementById(id).classList.remove('show'));
+      ['androidChecks','iosChecks'].forEach(id => document.getElementById(id).classList.remove('show'));
+      renderStage();
+      goTo('screen-simulator');
+    }
+
+    function sanitizeFileName(name){
+      return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g,'').toLowerCase();
+    }
+
+    async function downloadCertificate(){
+      document.getElementById('certName').textContent = studentName || 'Estudiante';
+      document.getElementById('certScore').textContent = `${score} / 10 decisiones correctas`;
+      const today = new Date();
+      document.getElementById('certDate').textContent = today.toLocaleDateString('es-CO', { year:'numeric', month:'long', day:'numeric' });
+
+      const cert = document.getElementById('certificate');
+      const originalLeft = cert.style.left;
+      cert.style.left = '0px';
+      cert.style.top = '0px';
+      cert.style.zIndex = '-1';
+
+      try{
+        const canvas = await html2canvas(cert, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation:'landscape', unit:'pt', format:'a4' });
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
+        const w = canvas.width * ratio;
+        const h = canvas.height * ratio;
+        pdf.addImage(imgData, 'PNG', (pageW - w) / 2, (pageH - h) / 2, w, h);
+        pdf.save(`certificado_reto_ui_${sanitizeFileName(studentName || 'estudiante')}.pdf`);
+      }catch(err){
+        alert('No fue posible generar el PDF. Revisa la conexión a internet para cargar las librerías de PDF.');
+        console.error(err);
+      }finally{
+        cert.style.left = originalLeft || '-99999px';
+        cert.style.zIndex = '';
+      }
+    }
+  </script>
+</body>
+</html>
